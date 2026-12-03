@@ -3,6 +3,7 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.changelog.exceptions.MissingVersionException
 import org.jetbrains.intellij.platform.gradle.Constants
 import org.jetbrains.intellij.platform.gradle.TestFrameworkType
+import org.jetbrains.intellij.platform.gradle.tasks.PrepareSandboxTask
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import java.util.zip.ZipFile
 import kotlin.io.path.absolute
@@ -195,7 +196,7 @@ tasks {
         })
     }
 
-    prepareSandbox {
+    withType<PrepareSandboxTask>().configureEach {
         dependsOn(compileDotNet)
 
         // Use shared .NET output files list
@@ -205,21 +206,15 @@ tasks {
             }
         }
 
+        // Capture script-level vals into locals to avoid error with gradle task cache
+        val dotNetOutputDir = dotNetOutputDir
+        val dotNetOutputFiles = dotNetOutputFiles
+
         doLast {
             // Validation: ensure all .NET output files exist
             dotNetOutputFiles.forEach { fileName ->
-                val file = file("${dotNetOutputDir}/${fileName}")
-                if (!file.exists()) throw RuntimeException("File ${file} does not exist")
-            }
-        }
-    }
-
-    prepareTestSandbox {
-        dependsOn(compileDotNet)
-
-        dotNetOutputFiles.forEach { fileName ->
-            from("${dotNetOutputDir}/${fileName}") {
-                into("${rootProject.name}/dotnet")
+                val file = File(dotNetOutputDir, fileName)
+                if (!file.exists()) throw RuntimeException("File $file does not exist")
             }
         }
     }
